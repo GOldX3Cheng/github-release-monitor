@@ -523,7 +523,7 @@ var index_default = {
       const settings = await getSettings(db);
       if (body.repoIntervalMinutes !== void 0) {
         const v = parseInt(body.repoIntervalMinutes, 10);
-        if (isNaN(v) || v < 5 || v > 60) return jsonResponse({ success: false, error: "\u4ED3\u5E93\u95F4\u9694\u9700\u5728 5~60 \u5206\u949F\u4E4B\u95F4" }, 400);
+        if (isNaN(v) || v < 1 || v > 60) return jsonResponse({ success: false, error: "\u4ED3\u5E93\u95F4\u9694\u9700\u5728 1~60 \u5206\u949F\u4E4B\u95F4" }, 400);
         settings.repoIntervalMinutes = v;
       }
       if (body.cycleIntervalHours !== void 0) {
@@ -1053,7 +1053,10 @@ async function performScheduledCheck(env) {
       return;
     }
     const cycleMs = settings.cycleIntervalHours * 3600 * 1e3;
-    if (now - waitSince >= cycleMs) {
+    // 跑完一整轮所需的时长；仓库多时它会超过设定周期。
+    // 这种情况下不再空等，直接开下一轮，否则「周期时长」会变成额外延迟。
+    const passMs = Math.max(1, state.totalRepos || 0) * settings.repoIntervalMinutes * 60 * 1e3;
+    if (passMs >= cycleMs || now - waitSince >= cycleMs) {
       try {
         await startNewCycle(db);
       } catch (e) {
@@ -1427,7 +1430,7 @@ function classifyError(err, res) {
 __name(classifyError, "classifyError");
 // 当前版本号，同时用于面板底部展示与 /api/get-settings 返回。
 // 发版时与 package.json、CHANGELOG.md、git tag 保持一致。
-var APP_VERSION = "1.2.0";
+var APP_VERSION = "1.2.1";
 
 // 主题自适应图标：SVG 内部用 prefers-color-scheme 判断，浅色主题深色猫头、
 // 深色主题自动换成浅色猫头，浏览器标签栏上两种主题都能看清。
@@ -2250,7 +2253,7 @@ var HTML_TEMPLATE = `<!DOCTYPE html>
           <div class="acc-body"><div class="acc-inner"><div class="acc-content">
             <div class="field">
               <label for="repoInterval">仓库间隔（分钟）</label>
-              <input type="number" id="repoInterval" class="input" min="5" max="60" value="5">
+              <input type="number" id="repoInterval" class="input" min="1" max="60" value="5">
               <span class="hint" style="margin:0">每个仓库等待时间</span>
             </div>
             <div class="field">
@@ -2520,9 +2523,16 @@ var HTML_TEMPLATE = `<!DOCTYPE html>
         if (state.lastRepoCheckTime) html += '<br>上次检查 ' + esc(fmtBJ(state.lastRepoCheckTime));
       } else {
         var cycleMs = settings.cycleIntervalHours * 3600000;
-        var since = state.cycleEndTime ? new Date(state.cycleEndTime) : (state.cycleStartTime ? new Date(state.cycleStartTime) : new Date());
-        var next = new Date(since.getTime() + cycleMs);
-        html = '💤 <b>等待中</b> · 预计下次 ' + esc(fmtBJ(next.toISOString()));
+        var passMs = Math.max(1, total) * settings.repoIntervalMinutes * 60000;
+        if (passMs >= cycleMs) {
+          // 一轮就跑满或超过设定周期，服务端会直接接上下一轮，不再空等
+          html = '🔁 <b>轮次衔接中</b> · 全部 ' + total + ' 个项目检查完约 ' +
+                 Math.round(passMs / 60000) + ' 分钟，随即开始下一轮';
+        } else {
+          var since = state.cycleEndTime ? new Date(state.cycleEndTime) : (state.cycleStartTime ? new Date(state.cycleStartTime) : new Date());
+          var next = new Date(since.getTime() + cycleMs);
+          html = '💤 <b>等待中</b> · 预计下次 ' + esc(fmtBJ(next.toISOString()));
+        }
         if (state.cycleEndTime) html += '<br>上轮结束 ' + esc(fmtBJ(state.cycleEndTime));
       }
       if (settings.dnd && settings.dnd.enabled && isDndActiveClient(settings.dnd)) {
