@@ -869,7 +869,7 @@ var QUOTA_LIMITS = {
   kv: { storageBytes: 1 * 1024 ** 3, readsPerDay: 1e5, writesPerDay: 1e3 },
   queues: { opsPerDay: 1e4 }
 };
-var QUOTA_WARN = 0.8;
+var QUOTA_WARN = 0.85;
 var QUOTA_CRIT = 1;
 var QUOTA_CLASS_A = new Set(["PutObject", "CopyObject", "CompleteMultipartUpload", "CreateMultipartUpload", "UploadPart", "DeleteObject"]);
 var QUOTA_WS_RATIO = 20;
@@ -1465,7 +1465,7 @@ function classifyError(err, res) {
 __name(classifyError, "classifyError");
 // 当前版本号，同时用于面板底部展示与 /api/get-settings 返回。
 // 发版时与 package.json、CHANGELOG.md、git tag 保持一致。
-var APP_VERSION = "1.3.0";
+var APP_VERSION = "1.3.1";
 
 // 主题自适应图标：SVG 内部用 prefers-color-scheme 判断，浅色主题深色猫头、
 // 深色主题自动换成浅色猫头，浏览器标签栏上两种主题都能看清。
@@ -2967,7 +2967,7 @@ var HTML_TEMPLATE = `<!DOCTYPE html>
       var risk = items.filter(function (i) { return i.level !== 'ok'; });
       if (hint) {
         hint.textContent = risk.length
-          ? '有 ' + risk.length + ' 项超过 80%：' + risk.map(function (i) { return i.service + ' ' + i.metric; }).join('、')
+          ? '有 ' + risk.length + ' 项超过 ' + Math.round(QUOTA_WARN * 100) + '%：' + risk.map(function (i) { return i.service + ' ' + i.metric; }).join('、')
           : '全部指标在安全区间（阈值 80% 预警 / 100% 超额）。每小时整点自动巡检，异常时会推送到已配置的通知渠道。';
       }
     }
