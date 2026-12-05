@@ -5,6 +5,8 @@ var __name = (target, value) => __defProp(target, "name", { value, configurable:
 var DEFAULT_SETTINGS = {
   repoIntervalMinutes: 5,
   cycleIntervalHours: 8,
+  cycleIntervalMinutes: 480,
+  checksPerRun: 1,
   dnd: { enabled: false, start: "23:00", end: "08:00" }
 };
 var DEFAULT_NOTIFICATION_TEMPLATE = {
@@ -267,6 +269,11 @@ async function getSettings(db) {
     }
   }
   s.dnd = { ...DEFAULT_SETTINGS.dnd || {}, ...s.dnd || {} };
+  // 兼容旧数据：只有 cycleIntervalHours 时换算成分钟
+  if (!(s.cycleIntervalMinutes > 0)) {
+    s.cycleIntervalMinutes = (parseInt(s.cycleIntervalHours, 10) || 8) * 60;
+  }
+  s.cycleIntervalHours = Math.max(1, Math.round(s.cycleIntervalMinutes / 60));
   _settingsCache = s;
   _settingsCacheAt = now;
   return { ...s, dnd: { ...s.dnd } };
@@ -526,10 +533,22 @@ var index_default = {
         if (isNaN(v) || v < 1 || v > 60) return jsonResponse({ success: false, error: "\u4ED3\u5E93\u95F4\u9694\u9700\u5728 1~60 \u5206\u949F\u4E4B\u95F4" }, 400);
         settings.repoIntervalMinutes = v;
       }
+      if (body.cycleIntervalMinutes !== void 0) {
+        const v = parseInt(body.cycleIntervalMinutes, 10);
+        if (isNaN(v) || v < 1 || v > 1440) return jsonResponse({ success: false, error: "周期间隔需在 1~1440 分钟之间" }, 400);
+        settings.cycleIntervalMinutes = v;
+        settings.cycleIntervalHours = Math.max(1, Math.round(v / 60));
+      }
       if (body.cycleIntervalHours !== void 0) {
         const v = parseInt(body.cycleIntervalHours, 10);
         if (isNaN(v) || v < 1 || v > 48) return jsonResponse({ success: false, error: "\u5468\u671F\u95F4\u9694\u9700\u5728 1~48 \u5C0F\u65F6\u4E4B\u95F4" }, 400);
         settings.cycleIntervalHours = v;
+        if (body.cycleIntervalMinutes === void 0) settings.cycleIntervalMinutes = v * 60;
+      }
+      if (body.checksPerRun !== void 0) {
+        const v = parseInt(body.checksPerRun, 10);
+        if (isNaN(v) || v < 1 || v > 24) return jsonResponse({ success: false, error: "\u6BCF\u8F6E\u68C0\u67E5\u6570\u9700\u5728 1~24 \u4E4B\u95F4" }, 400);
+        settings.checksPerRun = v;
       }
       if (body.dnd !== void 0) {
         const d = body.dnd;
@@ -1052,10 +1071,13 @@ async function performScheduledCheck(env) {
       await startNewCycle(db);
       return;
     }
-    const cycleMs = settings.cycleIntervalHours * 3600 * 1e3;
+    const cycleMin = settings.cycleIntervalMinutes || (settings.cycleIntervalHours * 60) || 480;
+    const cycleMs = cycleMin * 60 * 1e3;
     // 跑完一整轮所需的时长；仓库多时它会超过设定周期。
     // 这种情况下不再空等，直接开下一轮，否则「周期时长」会变成额外延迟。
-    const passMs = Math.max(1, state.totalRepos || 0) * settings.repoIntervalMinutes * 60 * 1e3;
+    const perRunNow = Math.min(24, Math.max(1, parseInt(settings.checksPerRun, 10) || 1));
+    const passRuns = Math.ceil(Math.max(1, state.totalRepos || 0) / perRunNow);
+    const passMs = passRuns * settings.repoIntervalMinutes * 60 * 1e3;
     if (passMs >= cycleMs || now - waitSince >= cycleMs) {
       try {
         await startNewCycle(db);
@@ -1072,9 +1094,22 @@ async function performScheduledCheck(env) {
         return;
       }
     }
-    const result = await tryAdvanceAndGetRepo(db, state);
-    if (!result) return;
-    await checkSingleRepo(env, result.item, false, settings.dnd);
+    // 单次唤醒内连续检查多个仓库：cron 最小粒度是 1 分钟，
+    // 仓库多时只靠「每分钟一个」会把整轮拉长到「分钟数 = 仓库数」。
+    // 用时间预算兜底，避免单次调用超时（免费版 CPU 有限）。
+    const perRun = Math.min(24, Math.max(1, parseInt(settings.checksPerRun, 10) || 1));
+    const startedAt = Date.now();
+    let cur = state;
+    for (let i = 0; i < perRun; i++) {
+      if (i > 0) {
+        if (Date.now() - startedAt > 12000) break;
+        cur = await getCheckState(db);
+        if (!cur || cur.phase !== "checking") break;
+      }
+      const result = await tryAdvanceAndGetRepo(db, cur);
+      if (!result) break;
+      await checkSingleRepo(env, result.item, false, settings.dnd);
+    }
   }
 }
 __name(performScheduledCheck, "performScheduledCheck");
@@ -2257,9 +2292,14 @@ var HTML_TEMPLATE = `<!DOCTYPE html>
               <span class="hint" style="margin:0">每个仓库等待时间</span>
             </div>
             <div class="field">
-              <label for="cycleInterval">周期间隔（小时）</label>
-              <input type="number" id="cycleInterval" class="input" min="1" max="48" value="8">
-              <span class="hint" style="margin:0">两轮检测之间等待</span>
+              <label for="cycleInterval">周期间隔（分钟）</label>
+              <input type="number" id="cycleInterval" class="input" min="1" max="1440" value="480">
+              <span class="hint" style="margin:0">两轮检测之间等待；整轮已跑满时直接衔接</span>
+            </div>
+            <div class="field">
+              <label for="checksPerRun">每轮检查数</label>
+              <input type="number" id="checksPerRun" class="input" min="1" max="24" value="1">
+              <span class="hint" style="margin:0">单次唤醒连续查几个仓库，项目多时缩短整轮耗时</span>
             </div>
             <p class="hint" style="margin-top:12px">免打扰：指定时段（北京时间 UTC+8）内不发通知；期间的更新会保留并在结束后补发。</p>
             <div class="field">
@@ -2522,8 +2562,9 @@ var HTML_TEMPLATE = `<!DOCTYPE html>
         html = '🟢 <b>检测中</b> · 进度 ' + state.currentIndex + '/' + total + ' · 下一个仓库约 ' + nextIn + ' 分钟后';
         if (state.lastRepoCheckTime) html += '<br>上次检查 ' + esc(fmtBJ(state.lastRepoCheckTime));
       } else {
-        var cycleMs = settings.cycleIntervalHours * 3600000;
-        var passMs = Math.max(1, total) * settings.repoIntervalMinutes * 60000;
+        var cycleMs = (settings.cycleIntervalMinutes || (settings.cycleIntervalHours * 60) || 480) * 60000;
+        var perRunUi = Math.min(24, Math.max(1, parseInt(settings.checksPerRun, 10) || 1));
+        var passMs = Math.ceil(Math.max(1, total) / perRunUi) * settings.repoIntervalMinutes * 60000;
         if (passMs >= cycleMs) {
           // 一轮就跑满或超过设定周期，服务端会直接接上下一轮，不再空等
           html = '🔁 <b>轮次衔接中</b> · 全部 ' + total + ' 个项目检查完约 ' +
@@ -2546,7 +2587,8 @@ var HTML_TEMPLATE = `<!DOCTYPE html>
         var data = await res.json();
         var settings = data.settings, state = data.state;
         $('repoInterval').value = settings.repoIntervalMinutes;
-        $('cycleInterval').value = settings.cycleIntervalHours;
+        $('checksPerRun').value = settings.checksPerRun || 1;
+        $('cycleInterval').value = settings.cycleIntervalMinutes || (settings.cycleIntervalHours * 60) || 480;
         var dnd = settings.dnd || { enabled: false, start: '23:00', end: '08:00' };
         $('dndEnabled').checked = !!dnd.enabled;
         $('dndStart').value = dnd.start || '23:00';
@@ -2560,7 +2602,8 @@ var HTML_TEMPLATE = `<!DOCTYPE html>
     async function saveSettings() {
       var payload = {
         repoIntervalMinutes: parseInt($('repoInterval').value, 10),
-        cycleIntervalHours: parseInt($('cycleInterval').value, 10),
+        cycleIntervalMinutes: parseInt($('cycleInterval').value, 10),
+        checksPerRun: parseInt($('checksPerRun').value, 10) || 1,
         dnd: { enabled: $('dndEnabled').checked, start: $('dndStart').value || '23:00', end: $('dndEnd').value || '08:00' }
       };
       try {
