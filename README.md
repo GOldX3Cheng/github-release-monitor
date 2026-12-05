@@ -89,6 +89,10 @@ D1 绑定名固定为 `DB`，代码里用 `env.DB` 访问。
 
 ![通知中心](docs/assets/drawer-notifications.png)
 
+设置抽屉（可拖拽关闭，玻璃材质）：
+
+![设置抽屉](docs/assets/drawer-settings.png)
+
 ## 状态含义
 
 | 徽章 | 含义 |

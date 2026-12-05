@@ -1427,7 +1427,7 @@ function classifyError(err, res) {
 __name(classifyError, "classifyError");
 // 当前版本号，同时用于面板底部展示与 /api/get-settings 返回。
 // 发版时与 package.json、CHANGELOG.md、git tag 保持一致。
-var APP_VERSION = "1.1.0";
+var APP_VERSION = "1.2.0";
 
 // 主题自适应图标：SVG 内部用 prefers-color-scheme 判断，浅色主题深色猫头、
 // 深色主题自动换成浅色猫头，浏览器标签栏上两种主题都能看清。
@@ -1495,6 +1495,8 @@ var HTML_TEMPLATE = `<!DOCTYPE html>
       --card-line:color-mix(in srgb,var(--outline-variant) 58%,transparent);
       /* 悬停时的柔和投影，只在可交互容器上使用 */
       --shadow-hover:0 2px 4px rgba(16,20,40,.05), 0 8px 24px rgba(16,20,40,.07);
+      /* 玻璃材质内侧高光，模拟材质厚度 */
+      --glass-highlight:rgba(255,255,255,.62);
 
       /* State layer —— M3 交互态靠 8% 叠加，不用阴影 */
       --state-hover:color-mix(in srgb,var(--on-surface) 8%,transparent);
@@ -1505,6 +1507,13 @@ var HTML_TEMPLATE = `<!DOCTYPE html>
       --ease:cubic-bezier(.2,0,0,1);
       --ease-out:cubic-bezier(.05,.7,.1,1);
       --dur-short:150ms; --dur-med:220ms; --dur-long:320ms;
+      /* Apple 流体动效：WWDC 弹簧参数映射到 CSS 曲线
+         damping 1.0 / response 0.3 → 临界阻尼、无过冲，用于普通 UI 状态变化
+         damping 0.8 / response 0.3 → 轻微过冲，用于抽屉与手势抛动 */
+      --spring:cubic-bezier(.32,.72,0,1);
+      --spring-bounce:cubic-bezier(.34,1.32,.64,1);
+      --dur-sheet:300ms;
+      --dur-press:70ms;
 
       /* Typography */
       --font:Roboto,"Google Sans Text","Google Sans",-apple-system,BlinkMacSystemFont,"Segoe UI","PingFang SC","Hiragino Sans GB","Microsoft YaHei",sans-serif;
@@ -1557,6 +1566,7 @@ var HTML_TEMPLATE = `<!DOCTYPE html>
         --shadow-1:0 1px 2px rgba(0,0,0,.5);
         --shadow-2:0 2px 6px rgba(0,0,0,.55);
         --shadow-3:0 4px 14px rgba(0,0,0,.6);
+        --glass-highlight:rgba(255,255,255,.07);
       }
     }
 
@@ -1591,6 +1601,7 @@ var HTML_TEMPLATE = `<!DOCTYPE html>
       background:color-mix(in srgb,var(--surface-container) 78%,transparent);
       -webkit-backdrop-filter:blur(20px) saturate(180%);backdrop-filter:blur(20px) saturate(180%);
       border-bottom:1px solid var(--card-line);
+      box-shadow:inset 0 1px 0 var(--glass-highlight);
     }
     .brand{display:flex;align-items:center;gap:12px;min-width:0}
     .brand .dot{
@@ -1742,7 +1753,15 @@ var HTML_TEMPLATE = `<!DOCTYPE html>
       transition:background var(--dur-short) var(--ease),border-color var(--dur-short) var(--ease),
                  color var(--dur-short) var(--ease),transform var(--dur-short) var(--ease);
     }
-    .btn:active{transform:scale(.985)}
+    /* Apple：按下即反馈，不等抬起。松手回弹用弹簧曲线 */
+    .btn:active{
+      transform:scale(.97);
+      transition-duration:var(--dur-press);
+      transition-timing-function:var(--spring-bounce);
+    }
+    .icon-btn:active,.repo-del:active,.x-btn:active,.ghost-btn:active{transition-duration:0ms}
+    .icon-btn:active,.x-btn:active{transform:scale(.92)}
+    .repo-del:active{transform:scale(.92)}
     .btn:focus-visible{outline:2px solid var(--primary);outline-offset:2px}
     /* filled */
     .btn-primary{background:var(--primary);color:var(--on-primary)}
@@ -1909,14 +1928,24 @@ var HTML_TEMPLATE = `<!DOCTYPE html>
 
     /* ===================== 抽屉（M3 modal drawer） ===================== */
     .scrim{position:fixed;inset:0;z-index:70;background:var(--scrim);opacity:0;visibility:hidden;
-      transition:opacity var(--dur-med) var(--ease),visibility var(--dur-med) var(--ease)}
+      transition:opacity var(--dur-sheet) var(--spring),visibility var(--dur-sheet) var(--spring)}
     .scrim.on{opacity:1;visibility:visible}
     .drawer{
-      position:fixed;top:0;right:0;bottom:0;z-index:71;width:min(400px,100vw);display:flex;flex-direction:column;
-      background:var(--surface-container-low);border:none;border-radius:var(--r-lg) 0 0 var(--r-lg);
-      box-shadow:none;transform:translateX(102%);visibility:hidden;
-      transition:transform var(--dur-long) var(--ease-out),visibility var(--dur-long) var(--ease-out);
+      position:fixed;top:0;right:0;bottom:0;z-index:71;width:min(420px,100vw);display:flex;flex-direction:column;
+      /* 玻璃材质：半透明底 + 背景模糊 + 内侧高光 + 左侧发丝边 */
+      background:color-mix(in srgb,var(--surface-container-low) 92%,transparent);
+      -webkit-backdrop-filter:blur(24px) saturate(180%);backdrop-filter:blur(24px) saturate(180%);
+      border:none;border-left:1px solid var(--card-line);border-radius:22px 0 0 22px;
+      box-shadow:-24px 0 64px rgba(16,20,40,.16);
+      transform:translateX(102%);visibility:hidden;
+      transition:transform var(--dur-sheet) var(--spring),visibility var(--dur-sheet) var(--spring);
+      /* 横滑交给脚本处理，纵向仍可滚动 */
+      touch-action:pan-y;
+      will-change:transform;
     }
+    /* 拖拽过程中脚本直接写 transform，禁用过渡以保证 1:1 跟随 */
+    .drawer.dragging{transition:none}
+    .drawer.dragging .drawer-body{pointer-events:none}
     .drawer.on{transform:translateX(0);visibility:visible}
     body.locked{overflow:hidden}
     .drawer-head{
@@ -2343,9 +2372,115 @@ var HTML_TEMPLATE = `<!DOCTYPE html>
       if (isNotif) renderUpdates();
     }
     function closeDrawer() {
-      $('drawerScrim').classList.remove('on');
-      $('drawerPanel').classList.remove('on');
+      var panel = $('drawerPanel'), scrim = $('drawerScrim');
+      panel.classList.remove('on', 'dragging');
+      scrim.classList.remove('on');
+      // 拖拽结束后可能残留内联样式，统一清掉，让 .on 类重新掌控
+      panel.style.transition = '';
+      panel.style.transform = '';
+      scrim.style.transition = '';
+      scrim.style.opacity = '';
       document.body.classList.remove('locked');
+    }
+
+    // ============ 抽屉拖拽关闭（Apple 流体交互）============
+    // 遵循：1:1 跟随指针、保留抓取偏移、动画可中途打断、
+    //      释放时用原始速度做动量投射决定吸附点、越界走橡胶缓冲。
+    function initDrawerDrag() {
+      var panel = $('drawerPanel'), scrim = $('drawerScrim');
+      if (!panel || !scrim || !window.PointerEvent) return;
+      var drag = null;
+      var reduce = window.matchMedia('(prefers-reduced-motion: reduce)');
+      var PROJECTION_RATE = 0.998;   // 苹果动量投射的减速率
+      var CLOSE_RATIO = 0.4;         // 拖过抽屉宽度 40% 即关闭
+      var CLOSE_VELOCITY = 800;      // 或者速度超过 800px/s
+
+      function springMs() { return reduce.matches ? 1 : 300; }
+
+      // 释放后从当前位置弹簧到吸附点
+      function settle(keepOpen) {
+        var ms = springMs();
+        panel.classList.remove('dragging');
+        panel.style.transition = 'transform ' + ms + 'ms cubic-bezier(.32,.72,0,1)';
+        scrim.style.transition = 'opacity ' + ms + 'ms cubic-bezier(.32,.72,0,1)';
+        panel.style.transform = keepOpen ? 'translateX(0px)' : 'translateX(102%)';
+        scrim.style.opacity = keepOpen ? '1' : '0';
+        window.setTimeout(function () {
+          if (keepOpen) {
+            panel.style.transition = '';
+            panel.style.transform = '';
+            scrim.style.transition = '';
+            scrim.style.opacity = '';
+          } else {
+            closeDrawer();
+          }
+        }, ms + 20);
+      }
+
+      panel.addEventListener('pointerdown', function (e) {
+        if (!panel.classList.contains('on')) return;
+        if (e.pointerType === 'mouse' && e.button !== 0) return;
+        // 表单控件内的横向拖动是选文本/拖选值，不接管
+        if (e.target.closest('input,textarea,select,[contenteditable]')) return;
+        drag = {
+          id: e.pointerId,
+          x0: e.clientX, y0: e.clientY,
+          lastX: e.clientX, lastT: performance.now(),
+          velocity: 0, dx: 0, active: false,
+          width: panel.offsetWidth || 420
+        };
+      });
+
+      panel.addEventListener('pointermove', function (e) {
+        if (!drag || e.pointerId !== drag.id) return;
+        var dx = e.clientX - drag.x0;
+        var dy = e.clientY - drag.y0;
+
+        if (!drag.active) {
+          // 方向判定：横向意图明显才接管，否则交还给滚动
+          if (Math.abs(dx) < 8 || Math.abs(dx) < Math.abs(dy) * 1.2) return;
+          drag.active = true;
+          panel.classList.add('dragging');
+          try { panel.setPointerCapture(e.pointerId); } catch (err) {}
+        }
+
+        // 速度采样：忽略过短的时间间隔，避免抖动把速度放大到离谱的数值
+        var now = performance.now();
+        var dt = now - drag.lastT;
+        if (dt >= 4) {
+          drag.velocity = (e.clientX - drag.lastX) / dt * 1000;
+          drag.lastX = e.clientX;
+          drag.lastT = now;
+        }
+
+        // 橡胶缓冲：朝打开方向（向左）拖时只给 18% 反馈
+        var applied = dx < 0 ? dx * 0.18 : dx;
+        if (applied > drag.width) applied = drag.width + (applied - drag.width) * 0.18;
+        drag.dx = applied;
+
+        panel.style.transform = 'translateX(' + applied + 'px)';
+        scrim.style.opacity = String(Math.max(0, 1 - applied / drag.width));
+      });
+
+      function endDrag(e) {
+        if (!drag || e.pointerId !== drag.id) return;
+        var current = drag;
+        drag = null;
+        if (!current.active) return;
+        // 动量投射：从释放速度推算停下时的位置
+        var projected = current.dx + (current.velocity / 1000) * PROJECTION_RATE / (1 - PROJECTION_RATE);
+        // 位移不足 12px 且不是快速甩动时，一律回弹，避免误触把抽屉关掉
+        var shouldClose = projected > current.width * CLOSE_RATIO ||
+                          (current.velocity > CLOSE_VELOCITY && current.dx > 12);
+        settle(!shouldClose);
+      }
+      panel.addEventListener('pointerup', endDrag);
+      panel.addEventListener('pointercancel', endDrag);
+
+      // 键盘操作也保持可关闭
+      panel.addEventListener('keydown', function (e) {
+        if (e.key === 'Escape') closeDrawer();
+      });
     }
 
     // ============ 设置：检测节奏 / 免打扰 ============
@@ -2873,6 +3008,7 @@ var HTML_TEMPLATE = `<!DOCTYPE html>
       loadInappChannel();
       loadUpdates();
       loadQuota();
+      initDrawerDrag();
       setInterval(loadUpdates, 60000);
     });
   <\/script>
