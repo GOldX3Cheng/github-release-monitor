@@ -1465,7 +1465,7 @@ function classifyError(err, res) {
 __name(classifyError, "classifyError");
 // 当前版本号，同时用于面板底部展示与 /api/get-settings 返回。
 // 发版时与 package.json、CHANGELOG.md、git tag 保持一致。
-var APP_VERSION = "1.2.1";
+var APP_VERSION = "1.3.0";
 
 // 主题自适应图标：SVG 内部用 prefers-color-scheme 判断，浅色主题深色猫头、
 // 深色主题自动换成浅色猫头，浏览器标签栏上两种主题都能看清。
