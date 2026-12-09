@@ -1465,7 +1465,7 @@ function classifyError(err, res) {
 __name(classifyError, "classifyError");
 // 当前版本号，同时用于面板底部展示与 /api/get-settings 返回。
 // 发版时与 package.json、CHANGELOG.md、git tag 保持一致。
-var APP_VERSION = "1.4.0";
+var APP_VERSION = "1.5.0";
 
 // 主题自适应图标：SVG 内部用 prefers-color-scheme 判断，浅色主题深色猫头、
 // 深色主题自动换成浅色猫头，浏览器标签栏上两种主题都能看清。
@@ -1962,6 +1962,25 @@ var HTML_TEMPLATE = `<!DOCTYPE html>
     .fab:active{transform:scale(.96)}
     .fab:focus-visible{outline:2px solid var(--primary);outline-offset:2px}
 
+    /* ===================== 配色选择器 ===================== */
+    .palette-block{padding:4px 0 12px;border-bottom:1px solid var(--card-line);margin-bottom:12px}
+    .palette-head{display:flex;align-items:baseline;justify-content:space-between;gap:8px;margin-bottom:10px;flex-wrap:wrap}
+    .palette-title{font-size:13.5px;font-weight:600;color:var(--on-surface)}
+    .scheme-row{display:flex;gap:10px;flex-wrap:wrap}
+    .scheme-dot{
+      width:34px;height:34px;border-radius:10px;border:1px solid var(--card-line);
+      cursor:pointer;padding:0;position:relative;
+      transition:border-radius 200ms var(--m3e-spatial),outline-color 150ms var(--ease),border-color 150ms var(--ease);
+    }
+    .scheme-dot:hover{border-radius:14px;border-color:var(--outline)}
+    .scheme-dot.on{outline:2px solid var(--primary);outline-offset:2px}
+    .scheme-dot:focus-visible{outline:2px solid var(--primary);outline-offset:2px}
+    .scheme-dot.auto{
+      display:inline-flex;align-items:center;justify-content:center;
+      font-size:11px;font-weight:600;color:var(--on-surface-variant);
+      background:var(--surface-container-high);
+    }
+
     /* ===================== 抽屉（M3 modal drawer） ===================== */
     .scrim{position:fixed;inset:0;z-index:70;background:var(--scrim);opacity:0;visibility:hidden;
       transition:opacity var(--dur-sheet) var(--spring),visibility var(--dur-sheet) var(--spring)}
@@ -2239,6 +2258,14 @@ var HTML_TEMPLATE = `<!DOCTYPE html>
 
       <div id="paneSettings" class="pane">
 
+        <div class="palette-block">
+          <div class="palette-head">
+            <span class="palette-title">配色</span>
+            <span class="hint" style="margin:0">按 Material 3 色调规则生成，明暗自动跟随系统</span>
+          </div>
+          <div class="scheme-row" id="schemeRow" role="radiogroup" aria-label="配色方案"></div>
+        </div>
+
         <div class="acc on" data-acc>
           <button class="acc-head" type="button"><span><span class="acc-ico">🔔</span>站内通知中心</span><span class="chev"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9l6 6 6-6"/></svg></span></button>
           <div class="acc-body"><div class="acc-inner"><div class="acc-content">
@@ -2402,6 +2429,68 @@ var HTML_TEMPLATE = `<!DOCTYPE html>
     }
 
     // ============ 抽屉 ============
+    // ===================== 配色方案（Material 3 色调生成） =====================
+    var SCHEMES = {"purple": {"label": "紫 Copper", "seed": "#65558F", "light": {"primary": "#65558F", "on-primary": "#FFFFFF", "primary-container": "#E9DDFF", "on-primary-container": "#1B1344", "secondary": "#625B6F", "on-secondary": "#FFFFFF", "secondary-container": "#E6DFF3", "on-secondary-container": "#1E1830", "tertiary": "#8E4860", "on-tertiary": "#FFFFFF", "tertiary-container": "#FED9E3", "on-tertiary-container": "#3E011D", "surface": "#FBF8FF", "surface-dim": "#DED7EB", "surface-container-lowest": "#FFFFFF", "surface-container-low": "#F6F1FF", "surface-container": "#F2EBFF", "surface-container-high": "#EDE4FC", "surface-container-highest": "#E7DEF9", "surface-variant": "#E7DEF9", "on-surface": "#1E1734", "on-surface-variant": "#4C4167", "outline": "#7D709A", "outline-variant": "#CDC0E8", "inverse-surface": "#342B4A", "inverse-on-surface": "#F4EEFF", "success": "#016D3F", "success-container": "#9BF5BE", "on-success-container": "#00210F", "warning": "#8C4F05", "warning-container": "#FEDCC1", "on-warning-container": "#2A1801"}, "dark": {"primary": "#D1BCFE", "on-primary": "#34285C", "primary-container": "#4C3E75", "on-primary-container": "#E9DDFF", "secondary": "#CBC3D9", "on-secondary": "#342B4A", "secondary-container": "#494455", "on-secondary-container": "#E6DFF3", "tertiary": "#FFB0C9", "on-tertiary": "#591832", "tertiary-container": "#6F3348", "on-tertiary-container": "#FFD9E3", "surface": "#161023", "surface-dim": "#161023", "surface-container-lowest": "#130A1F", "surface-container-low": "#1E182C", "surface-container": "#221C30", "surface-container-high": "#2D273B", "surface-container-highest": "#383146", "surface-variant": "#4B425E", "on-surface": "#E6DFF3", "on-surface-variant": "#CCC1E2", "outline": "#978BB0", "outline-variant": "#4B425E", "inverse-surface": "#E6DFF3", "inverse-on-surface": "#342C46", "success": "#80D9A3", "success-container": "#09522F", "on-success-container": "#B3F0C9", "warning": "#FEB878", "warning-container": "#6B3B01", "on-warning-container": "#FFDCC1"}}, "blue": {"label": "蓝 Cobalt", "seed": "#1A5CD8", "light": {"primary": "#1E56CA", "on-primary": "#FFFFFF", "primary-container": "#E0E0FE", "on-primary-container": "#031846", "secondary": "#585B84", "on-secondary": "#FFFFFF", "secondary-container": "#E0E0FF", "on-secondary-container": "#031845", "tertiary": "#B11479", "on-tertiary": "#FFFFFF", "tertiary-container": "#FFD8EA", "on-tertiary-container": "#3C0126", "surface": "#F9F9FF", "surface-dim": "#D7D7FF", "surface-container-lowest": "#FFFFFF", "surface-container-low": "#F3F2FF", "surface-container": "#EDECFF", "surface-container-high": "#E6E6FF", "surface-container-highest": "#E0E0FF", "surface-variant": "#E0E0FF", "on-surface": "#041845", "on-surface-variant": "#234193", "outline": "#6170C9", "outline-variant": "#BFC1FF", "inverse-surface": "#0C2C6E", "inverse-on-surface": "#F0EFFF", "success": "#016D3F", "success-container": "#9BF5BE", "on-success-container": "#00210F", "warning": "#8C4F05", "warning-container": "#FEDCC1", "on-warning-container": "#2A1801"}, "dark": {"primary": "#C0C2FC", "on-primary": "#0A2C6F", "primary-container": "#12419C", "on-primary-container": "#E0E0FE", "secondary": "#C2C3F2", "on-secondary": "#0C2C6E", "secondary-container": "#414467", "on-secondary-container": "#E0E0FF", "tertiary": "#FFAFD7", "on-tertiary": "#600540", "tertiary-container": "#89095C", "on-tertiary-container": "#FED8EA", "surface": "#001038", "surface-dim": "#001038", "surface-container-lowest": "#000A31", "surface-container-low": "#0A1941", "surface-container": "#101D46", "surface-container-high": "#1D2752", "surface-container-highest": "#2A315E", "surface-variant": "#38427C", "on-surface": "#E0E0FF", "on-surface-variant": "#BFC1FF", "outline": "#828BD9", "outline-variant": "#38427C", "inverse-surface": "#E0E0FF", "inverse-on-surface": "#1C2C63", "success": "#80D9A3", "success-container": "#09522F", "on-success-container": "#B3F0C9", "warning": "#FEB878", "warning-container": "#6B3B01", "on-warning-container": "#FFDCC1"}}, "teal": {"label": "青 Teal", "seed": "#00696E", "light": {"primary": "#00696E", "on-primary": "#FFFFFF", "primary-container": "#9FF0F5", "on-primary-container": "#012021", "secondary": "#4C6264", "on-secondary": "#FFFFFF", "secondary-container": "#D1E7E8", "on-secondary-container": "#002022", "tertiary": "#386283", "on-tertiary": "#FFFFFF", "tertiary-container": "#CDE5FE", "on-tertiary-container": "#021E2F", "surface": "#E7FEFF", "surface-dim": "#C8DEDF", "surface-container-lowest": "#FFFFFF", "surface-container-low": "#E5F7F8", "surface-container": "#DCF2F3", "surface-container-high": "#D3EDEE", "surface-container-highest": "#CAE8EA", "surface-variant": "#CAE8EA", "on-surface": "#002022", "on-surface-variant": "#174E51", "outline": "#4C7F82", "outline-variant": "#A2CFD1", "inverse-surface": "#063639", "inverse-on-surface": "#DFF5F6", "success": "#016D3F", "success-container": "#9BF5BE", "on-success-container": "#00210F", "warning": "#8C4F05", "warning-container": "#FEDCC1", "on-warning-container": "#2A1801"}, "dark": {"primary": "#83D4D8", "on-primary": "#053639", "primary-container": "#0A4F52", "on-primary-container": "#9FF0F5", "secondary": "#B3CBCC", "on-secondary": "#063639", "secondary-container": "#374A4B", "on-secondary-container": "#D1E7E8", "tertiary": "#A3CBF0", "on-tertiary": "#06344D", "tertiary-container": "#254A65", "on-tertiary-container": "#CCE5FF", "surface": "#011717", "surface-dim": "#011717", "surface-container-lowest": "#001112", "surface-container-low": "#051F21", "surface-container": "#092325", "surface-container-high": "#142E2F", "surface-container-highest": "#1F393A", "surface-variant": "#2A4C4E", "on-surface": "#D1E7E8", "on-surface-variant": "#A8CDCF", "outline": "#6D989B", "outline-variant": "#2A4C4E", "inverse-surface": "#D1E7E8", "inverse-on-surface": "#133537", "success": "#80D9A3", "success-container": "#09522F", "on-success-container": "#B3F0C9", "warning": "#FEB878", "warning-container": "#6B3B01", "on-warning-container": "#FFDCC1"}}, "green": {"label": "绿 Forest", "seed": "#2F6B3A", "light": {"primary": "#2E6A39", "on-primary": "#FFFFFF", "primary-container": "#B2F2B8", "on-primary-container": "#012103", "secondary": "#516352", "on-secondary": "#FFFFFF", "secondary-container": "#D5E7D6", "on-secondary-container": "#072009", "tertiary": "#0A696C", "on-tertiary": "#FFFFFF", "tertiary-container": "#8FF3F5", "on-tertiary-container": "#002021", "surface": "#ECFEEC", "surface-dim": "#CCDFCD", "surface-container-lowest": "#FFFFFF", "surface-container-low": "#E8F8E9", "surface-container": "#E0F3E1", "surface-container-high": "#D8EED9", "surface-container-highest": "#D0E9D1", "surface-variant": "#D0E9D1", "on-surface": "#022104", "on-surface-variant": "#294F2E", "outline": "#58805C", "outline-variant": "#ABD0AE", "inverse-surface": "#17371D", "inverse-on-surface": "#E3F6E4", "success": "#016D3F", "success-container": "#9BF5BE", "on-success-container": "#00210F", "warning": "#8C4F05", "warning-container": "#FEDCC1", "on-warning-container": "#2A1801"}, "dark": {"primary": "#97D59D", "on-primary": "#003912", "primary-container": "#125223", "on-primary-container": "#B2F2B8", "secondary": "#B7CCB8", "on-secondary": "#17371D", "secondary-container": "#3B4B3C", "on-secondary-container": "#D5E7D6", "tertiary": "#62D8DB", "on-tertiary": "#023738", "tertiary-container": "#024F51", "on-tertiary-container": "#A8EFF1", "surface": "#011802", "surface-dim": "#011802", "surface-container-lowest": "#001201", "surface-container-low": "#0D200E", "surface-container": "#112413", "surface-container-high": "#1B2E1D", "surface-container-highest": "#253927", "surface-variant": "#334D35", "on-surface": "#D5E7D6", "on-surface-variant": "#B0CEB2", "outline": "#769979", "outline-variant": "#334D35", "inverse-surface": "#D5E7D6", "inverse-on-surface": "#1D3620", "success": "#80D9A3", "success-container": "#09522F", "on-success-container": "#B3F0C9", "warning": "#FEB878", "warning-container": "#6B3B01", "on-warning-container": "#FFDCC1"}}, "amber": {"label": "琥珀 Amber", "seed": "#8A5A00", "light": {"primary": "#825503", "on-primary": "#FFFFFF", "primary-container": "#FEDDB8", "on-primary-container": "#271901", "secondary": "#6F5B43", "on-secondary": "#FFFFFF", "secondary-container": "#F6DFC6", "on-secondary-container": "#271901", "tertiary": "#3B6A1E", "on-tertiary": "#FFFFFF", "tertiary-container": "#C4EFA4", "on-tertiary-container": "#131F01", "surface": "#FFF8F1", "surface-dim": "#EDD6BE", "surface-container-lowest": "#FFFFFF", "surface-container-low": "#FFF1E3", "surface-container": "#FFEBD4", "surface-container-high": "#FFE4C7", "surface-container-highest": "#FCDEBC", "surface-variant": "#FCDEBC", "on-surface": "#271901", "on-surface-variant": "#61400B", "outline": "#97703A", "outline-variant": "#E9BF8E", "inverse-surface": "#442B01", "inverse-on-surface": "#FFEEDB", "success": "#016D3F", "success-container": "#9BF5BE", "on-success-container": "#00210F", "warning": "#8C4F05", "warning-container": "#FEDCC1", "on-warning-container": "#2A1801"}, "dark": {"primary": "#F9BB67", "on-primary": "#442B00", "primary-container": "#633F01", "on-primary-container": "#FEDDB8", "secondary": "#DBC2A7", "on-secondary": "#442B01", "secondary-container": "#55442F", "on-secondary-container": "#F6DFC6", "tertiary": "#A4D481", "on-tertiary": "#183803", "tertiary-container": "#28500F", "on-tertiary-container": "#CDECB4", "surface": "#1C1100", "surface-dim": "#1C1100", "surface-container-lowest": "#160D00", "surface-container-low": "#271901", "surface-container": "#2D1C00", "surface-container-high": "#39260B", "surface-container-highest": "#453116", "surface-variant": "#5B421F", "on-surface": "#F6DFC6", "on-surface-variant": "#E4C198", "outline": "#AF8A5B", "outline-variant": "#5B421F", "inverse-surface": "#F6DFC6", "inverse-on-surface": "#432C08", "success": "#80D9A3", "success-container": "#09522F", "on-success-container": "#B3F0C9", "warning": "#FEB878", "warning-container": "#6B3B01", "on-warning-container": "#FFDCC1"}}, "rose": {"label": "玫红 Rose", "seed": "#A03A56", "light": {"primary": "#A03A56", "on-primary": "#FFFFFF", "primary-container": "#FED9DF", "on-primary-container": "#3F0017", "secondary": "#77555B", "on-secondary": "#FFFFFF", "secondary-container": "#FEDADF", "on-secondary-container": "#360C18", "tertiary": "#885122", "on-tertiary": "#FFFFFF", "tertiary-container": "#FEDCC4", "on-tertiary-container": "#2B1700", "surface": "#FFF7F9", "surface-dim": "#F5D1D7", "surface-container-lowest": "#FFFFFF", "surface-container-low": "#FFF0F2", "surface-container": "#FFE8EC", "surface-container-high": "#FEE1E6", "surface-container-highest": "#FFD9DF", "surface-variant": "#FFD9DF", "on-surface": "#3B0618", "on-surface-variant": "#743141", "outline": "#AA6271", "outline-variant": "#F9B4C1", "inverse-surface": "#541E2C", "inverse-on-surface": "#FFECEF", "success": "#016D3F", "success-container": "#9BF5BE", "on-success-container": "#00210F", "warning": "#8C4F05", "warning-container": "#FEDCC1", "on-warning-container": "#2A1801"}, "dark": {"primary": "#FDB2C0", "on-primary": "#65022A", "primary-container": "#841F3F", "on-primary-container": "#FED9DF", "secondary": "#E4BDC3", "on-secondary": "#541E2C", "secondary-container": "#5C3F44", "on-secondary-container": "#FEDADF", "tertiary": "#FCB884", "on-tertiary": "#4C2702", "tertiary-container": "#693C13", "on-tertiary-container": "#FFDCC3", "surface": "#290710", "surface-dim": "#290710", "surface-container-lowest": "#26000A", "surface-container-low": "#321019", "surface-container": "#36151D", "surface-container-high": "#421F27", "surface-container-highest": "#4E2A32", "surface-variant": "#683943", "on-surface": "#FEDADF", "on-surface-variant": "#F1B7C2", "outline": "#BF7F8B", "outline-variant": "#683943", "inverse-surface": "#FEDADF", "inverse-on-surface": "#4F222D", "success": "#80D9A3", "success-container": "#09522F", "on-success-container": "#B3F0C9", "warning": "#FEB878", "warning-container": "#6B3B01", "on-warning-container": "#FFDCC1"}}, "slate": {"label": "石墨 Slate", "seed": "#4A4A55", "light": {"primary": "#5D5D69", "on-primary": "#FFFFFF", "primary-container": "#E2E1EF", "on-primary-container": "#1A1B24", "secondary": "#5E5E62", "on-secondary": "#FFFFFF", "secondary-container": "#E2E2E6", "on-secondary-container": "#1B1B20", "tertiary": "#675B61", "on-tertiary": "#FFFFFF", "tertiary-container": "#ECDFE5", "on-tertiary-container": "#23191E", "surface": "#F9F9FD", "surface-dim": "#DADADE", "surface-container-lowest": "#FFFFFF", "surface-container-low": "#F3F3F7", "surface-container": "#EEEDF1", "surface-container-high": "#E8E8EC", "surface-container-highest": "#E2E2E7", "surface-variant": "#E2E2E7", "on-surface": "#1B1B21", "on-surface-variant": "#46464E", "outline": "#76767F", "outline-variant": "#C6C6CE", "inverse-surface": "#303036", "inverse-on-surface": "#F0F0F4", "success": "#016D3F", "success-container": "#9BF5BE", "on-success-container": "#00210F", "warning": "#8C4F05", "warning-container": "#FEDCC1", "on-warning-container": "#2A1801"}, "dark": {"primary": "#C6C5D2", "on-primary": "#2F2F3A", "primary-container": "#464651", "on-primary-container": "#E2E1EF", "secondary": "#C6C6CA", "on-secondary": "#303036", "secondary-container": "#46464A", "on-secondary-container": "#E2E2E6", "tertiary": "#D1C3C9", "on-tertiary": "#382D33", "tertiary-container": "#4E4449", "on-tertiary-container": "#EAE0E4", "surface": "#131317", "surface-dim": "#131317", "surface-container-lowest": "#0E0E13", "surface-container-low": "#1B1B1F", "surface-container": "#1F1F23", "surface-container-high": "#2A2A2E", "surface-container-highest": "#343438", "surface-variant": "#46464C", "on-surface": "#E2E2E6", "on-surface-variant": "#C6C6CC", "outline": "#909097", "outline-variant": "#46464C", "inverse-surface": "#E2E2E6", "inverse-on-surface": "#303035", "success": "#80D9A3", "success-container": "#09522F", "on-success-container": "#B3F0C9", "warning": "#FEB878", "warning-container": "#6B3B01", "on-warning-container": "#FFDCC1"}}};
+    var SCHEME_ORDER = ["purple","blue","teal","green","amber","rose","slate"];
+    var SCHEME_KEY = "ghrm.scheme";
+
+    function schemeCss(key) {
+      var sc = SCHEMES[key];
+      if (!sc) return "";
+      function block(t) {
+        return Object.keys(t).map(function (k) {
+          return "--" + k + ":" + t[k] + ";";
+        }).join("");
+      }
+      return ":root{" + block(sc.light) + "}" +
+             "@media (prefers-color-scheme: dark){:root{" + block(sc.dark) + "}}";
+    }
+
+    function applyScheme(key) {
+      var el = document.getElementById("schemeStyle");
+      if (!el) {
+        el = document.createElement("style");
+        el.id = "schemeStyle";
+        document.head.appendChild(el);
+      }
+      el.textContent = key && SCHEMES[key] ? schemeCss(key) : "";
+      try {
+        if (key && SCHEMES[key]) localStorage.setItem(SCHEME_KEY, key);
+        else localStorage.removeItem(SCHEME_KEY);
+      } catch (e) {}
+      var row = document.getElementById("schemeRow");
+      if (row) {
+        Array.prototype.forEach.call(row.children, function (b) {
+          b.classList.toggle("on", b.getAttribute("data-scheme") === key);
+          b.setAttribute("aria-checked", b.getAttribute("data-scheme") === key ? "true" : "false");
+        });
+      }
+    }
+
+    function initSchemes() {
+      var row = document.getElementById("schemeRow");
+      if (!row) return;
+      var html = "";
+      SCHEME_ORDER.forEach(function (k) {
+        var sc = SCHEMES[k];
+        if (!sc) return;
+        html += '<button type="button" class="scheme-dot" role="radio" aria-checked="false"' +
+                ' data-scheme="' + k + '" title="' + sc.label + '"' +
+                ' style="background:' + sc.light.primary + '"></button>';
+      });
+      html += '<button type="button" class="scheme-dot auto" role="radio" aria-checked="false"' +
+              ' data-scheme="" title="跟随内置默认（md3e 基线紫）">默认</button>';
+      row.innerHTML = html;
+      row.addEventListener("click", function (e) {
+        var btn = e.target.closest("[data-scheme]");
+        if (!btn) return;
+        applyScheme(btn.getAttribute("data-scheme"));
+      });
+      var saved = "";
+      try { saved = localStorage.getItem(SCHEME_KEY) || ""; } catch (e) {}
+      applyScheme(saved);
+    }
+
     function openDrawer(name) {
       var isNotif = name === 'notifications';
       $('paneNotifications').classList.toggle('on', isNotif);
@@ -3060,6 +3149,7 @@ var HTML_TEMPLATE = `<!DOCTYPE html>
       loadUpdates();
       loadQuota();
       initDrawerDrag();
+      initSchemes();
       setInterval(loadUpdates, 60000);
     });
   <\/script>

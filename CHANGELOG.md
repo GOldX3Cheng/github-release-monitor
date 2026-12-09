@@ -8,6 +8,37 @@
 
 发版时三处保持一致：`package.json` 的 `version`、代码里的 `APP_VERSION`、git tag（`vX.Y.Z`）。面板「设置」抽屉底部会显示当前版本。
 
+## [1.5.0] - 2026-12-10
+
+内置 **7 组配色方案**，可在设置抽屉顶部实时切换，明暗主题自动跟随系统。
+
+### 配色方案
+
+| 方案 | 种子色 | 浅色 Primary |
+| --- | --- | --- |
+| 紫 Copper | `#65558F` | `#65558F` |
+| 蓝 Cobalt | `#1A5CD8` | `#1E56CA` |
+| 青 Teal | `#00696E` | `#00696E` |
+| 绿 Forest | `#2F6B3A` | `#2E6A39` |
+| 琥珀 Amber | `#8A5A00` | `#825503` |
+| 玫红 Rose | `#A03A56` | `#A03A56` |
+| 石墨 Slate | `#4A4A55` | `#5D5D69` |
+
+### 生成规则
+
+按 Material 3 的 tonal palette 规则从种子色推导，不是手填色值：
+
+- 每个语义角色固定 CIELAB 的 L*（与 MD3 的 tone 等价），取种子色色相
+- 彩度按角色缩放（容器色降彩度、正文色提彩度），超出 sRGB 色域时逐步降彩度收敛
+- secondary 取同色相低彩度，tertiary 取色相旋转 55°
+- 全部 7 组 × 明暗 2 套均通过 WCAG 校验：正文对比度 ≥ 4.5，主色在表面色上 ≥ 3.0
+
+### 交互
+
+- 抽屉顶部 7 个色块 + 「默认」，选中项有主色描边
+- 选择写入 `localStorage`，刷新保持
+- 切换通过注入 `:root` 与 `@media (prefers-color-scheme: dark)` 两段变量实现，明暗主题各自正确
+
 ## [1.4.0] - 2026-12-10
 
 界面设计与 [md3e-weapp](https://github.com/paditianxiu/md3e-weapp) 的 Material 3 Expressive 规范对齐。
