@@ -36,6 +36,9 @@
 
 ## 界面
 
+设计规范对齐 [md3e-weapp](https://github.com/paditianxiu/md3e-weapp) 的 Material 3 Expressive（配色令牌、形状刻度、按压形变动效）。
+
+
 | 浅色 | 深色 |
 | --- | --- |
 | ![面板浅色](docs/assets/dashboard-screenshot.png) | ![面板深色](docs/assets/dashboard-dark.png) |

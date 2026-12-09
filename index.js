@@ -1465,7 +1465,7 @@ function classifyError(err, res) {
 __name(classifyError, "classifyError");
 // 当前版本号，同时用于面板底部展示与 /api/get-settings 返回。
 // 发版时与 package.json、CHANGELOG.md、git tag 保持一致。
-var APP_VERSION = "1.3.1";
+var APP_VERSION = "1.4.0";
 
 // 主题自适应图标：SVG 内部用 prefers-color-scheme 判断，浅色主题深色猫头、
 // 深色主题自动换成浅色猫头，浏览器标签栏上两种主题都能看清。
@@ -1492,32 +1492,29 @@ var HTML_TEMPLATE = `<!DOCTYPE html>
        扁平化：一律用 tonal 表面色表达层级，不用阴影渐变
        ============================================================ */
     :root{
-      /* Primary */
-      --primary:#0B57D0; --on-primary:#FFFFFF;
-      --primary-container:#D8E2FF; --on-primary-container:#001A41;
-      /* Secondary */
-      --secondary:#565E71; --on-secondary:#FFFFFF;
-      --secondary-container:#DAE2F9; --on-secondary-container:#131C2B;
-      /* Tertiary */
-      --tertiary:#6D5670; --on-tertiary:#FFFFFF;
-      --tertiary-container:#F7D9FA; --on-tertiary-container:#28132D;
-      /* Error */
-      --error:#BA1A1A; --on-error:#FFFFFF;
-      --error-container:#FFDAD6; --on-error-container:#410002;
-      /* 扩展：成功 / 警告（M3 无内置角色，用同法构造） */
+      /* ---- 调色板：取自 md3e-weapp 的 md3e-color-* 令牌（Material 3 基线紫） ---- */
+      --primary:#65558F; --on-primary:#FFFFFF;
+      --primary-container:#EADDFF; --on-primary-container:#21005D;
+      --secondary:#625B71; --on-secondary:#FFFFFF;
+      --secondary-container:#E8DEF8; --on-secondary-container:#1D192B;
+      --tertiary:#7D5260; --on-tertiary:#FFFFFF;
+      --tertiary-container:#FFD8E4; --on-tertiary-container:#31111D;
+      --error:#B3261E; --on-error:#FFFFFF;
+      --error-container:#F9DEDC; --on-error-container:#410E0B;
+      /* 扩展角色：md3e 未定义，沿用 M3 语义色以保持状态可读 */
       --success:#146C43; --on-success:#FFFFFF;
       --success-container:#B7F0C7; --on-success-container:#002112;
       --warning:#8A5000; --on-warning:#FFFFFF;
       --warning-container:#FFDCB9; --on-warning-container:#2E1500;
-      /* Surface */
-      --surface:#FAFAFC; --surface-dim:#DBDBE0; --surface-bright:#FAFAFC;
+      /* Surface —— 与 md3e 的 surface / surface-container-* 一一对应 */
+      --surface:#FDF7FF; --surface-dim:#DED8E1; --surface-bright:#FDF7FF;
       --surface-container-lowest:#FFFFFF;
-      --surface-container-low:#F4F4F8;
-      --surface-container:#EEEFF3;
-      --surface-container-high:#E8E9EF;
-      --surface-container-highest:#E2E3EA;
-      --surface-variant:#E1E2EC;
-      --on-surface:#1A1B21; --on-surface-variant:#45464F;
+      --surface-container-low:#F7F2FA;
+      --surface-container:#F3EDF7;
+      --surface-container-high:#ECE6F0;
+      --surface-container-highest:#E6E0E9;
+      --surface-variant:#E7E0EC;
+      --on-surface:#1D1B20; --on-surface-variant:#49454F;
       /* Outline */
       --outline:#757681; --outline-variant:#C5C6D0;
       /* Inverse（Snackbar） */
@@ -1528,7 +1525,7 @@ var HTML_TEMPLATE = `<!DOCTYPE html>
       /* Shape —— M3 圆角刻度 */
       --r-xs:4px; --r-sm:8px; --r-md:12px; --r-lg:16px; --r-xl:28px; --r-full:999px;
       /* 卡片专用圆角：比 --r-lg 更松弛，现代 Web 的观感基准 */
-      --r-card:20px; --r-field:12px;
+      --r-card:12px; --r-field:8px;   /* md3e：card 12 / text-field 4~8 */
       /* 卡片描边：比 outline-variant 更淡，靠表面色差而非线条分层 */
       --card-line:color-mix(in srgb,var(--outline-variant) 58%,transparent);
       /* 悬停时的柔和投影，只在可交互容器上使用 */
@@ -1550,6 +1547,9 @@ var HTML_TEMPLATE = `<!DOCTYPE html>
          damping 0.8 / response 0.3 → 轻微过冲，用于抽屉与手势抛动 */
       --spring:cubic-bezier(.32,.72,0,1);
       --spring-bounce:cubic-bezier(.34,1.32,.64,1);
+      /* md3e 的空间动效曲线：带过冲，用于形状变化 */
+      --m3e-spatial:cubic-bezier(.18,.9,.3,1.14);
+      --m3e-spatial-strong:cubic-bezier(.42,1.67,.21,.9);
       --dur-sheet:300ms;
       --dur-press:70ms;
 
@@ -1578,28 +1578,29 @@ var HTML_TEMPLATE = `<!DOCTYPE html>
     }
     @media (prefers-color-scheme: dark){
       :root{
-        --primary:#A9C8FF; --on-primary:#002A63;
-        --primary-container:#00448B; --on-primary-container:#D8E2FF;
-        --secondary:#BEC6DC; --on-secondary:#283141;
-        --secondary-container:#3F4859; --on-secondary-container:#DAE2F9;
-        --tertiary:#DBBDE0; --on-tertiary:#3D2942;
-        --tertiary-container:#563F5B; --on-tertiary-container:#F7D9FA;
-        --error:#FFB4AB; --on-error:#690005;
-        --error-container:#93000A; --on-error-container:#FFDAD6;
+        /* md3e .md3e-theme--dark */
+        --primary:#CFBCFF; --on-primary:#381E72;
+        --primary-container:#4F378B; --on-primary-container:#EADDFF;
+        --secondary:#CCC2DC; --on-secondary:#332D41;
+        --secondary-container:#4A4458; --on-secondary-container:#E8DEF8;
+        --tertiary:#EFB8C8; --on-tertiary:#492532;
+        --tertiary-container:#633B48; --on-tertiary-container:#FFD8E4;
+        --error:#F2B8B5; --on-error:#601410;
+        --error-container:#8C1D18; --on-error-container:#F9DEDC;
         --success:#7BDCA0; --on-success:#00391F;
         --success-container:#005231; --on-success-container:#B7F0C7;
         --warning:#FFB77E; --on-warning:#4F2600;
         --warning-container:#733800; --on-warning-container:#FFDCB9;
-        --surface:#12131A; --surface-dim:#12131A; --surface-bright:#383941;
-        --surface-container-lowest:#0D0E14;
-        --surface-container-low:#191A22;
-        --surface-container:#1D1E26;
-        --surface-container-high:#282933;
-        --surface-container-highest:#33343E;
-        --surface-variant:#424453;
-        --on-surface:#E3E2E9; --on-surface-variant:#C5C6D0;
-        --outline:#8F909A; --outline-variant:#45464F;
-        --inverse-surface:#E3E2E9; --inverse-on-surface:#2F3036;
+        --surface:#141218; --surface-dim:#141218; --surface-bright:#3B383E;
+        --surface-container-lowest:#0F0D13;
+        --surface-container-low:#1D1B20;
+        --surface-container:#211F26;
+        --surface-container-high:#2B2930;
+        --surface-container-highest:#36343B;
+        --surface-variant:#49454F;
+        --on-surface:#E6E0E9; --on-surface-variant:#CAC4D0;
+        --outline:#938F99; --outline-variant:#49454F;
+        --inverse-surface:#E6E0E9; --inverse-on-surface:#322F35;
         --scrim:rgba(0,0,0,.55);
         --shadow-1:0 1px 2px rgba(0,0,0,.5);
         --shadow-2:0 2px 6px rgba(0,0,0,.55);
@@ -1786,20 +1787,15 @@ var HTML_TEMPLATE = `<!DOCTYPE html>
     /* ===================== 按钮（M3 common button：胶囊圆角） ===================== */
     .btn{
       display:inline-flex;align-items:center;justify-content:center;gap:8px;height:40px;padding:0 24px;
-      border:1px solid transparent;border-radius:var(--r-full);font-family:var(--font);font-size:14px;font-weight:600;letter-spacing:-.005em;
+      border:1px solid transparent;border-radius:var(--r-full);font-family:var(--font);font-size:14px;font-weight:500;letter-spacing:.1px;
       cursor:pointer;white-space:nowrap;box-shadow:none;
       transition:background var(--dur-short) var(--ease),border-color var(--dur-short) var(--ease),
-                 color var(--dur-short) var(--ease),transform var(--dur-short) var(--ease);
+                 color var(--dur-short) var(--ease),border-radius 200ms var(--m3e-spatial);
     }
-    /* Apple：按下即反馈，不等抬起。松手回弹用弹簧曲线 */
-    .btn:active{
-      transform:scale(.97);
-      transition-duration:var(--dur-press);
-      transition-timing-function:var(--spring-bounce);
-    }
-    .icon-btn:active,.repo-del:active,.x-btn:active,.ghost-btn:active{transition-duration:0ms}
-    .icon-btn:active,.x-btn:active{transform:scale(.92)}
-    .repo-del:active{transform:scale(.92)}
+    /* md3e：按下时形状由胶囊收成 8px 方角（Material 3 Expressive 的标志性动效） */
+    .btn:active{border-radius:8px}
+    .icon-btn{transition:background var(--dur-short) var(--ease),color var(--dur-short) var(--ease),border-radius 200ms var(--m3e-spatial)}
+    .icon-btn:active,.x-btn:active,.repo-del:active{border-radius:8px}
     .btn:focus-visible{outline:2px solid var(--primary);outline-offset:2px}
     /* filled */
     .btn-primary{background:var(--primary);color:var(--on-primary)}
@@ -1877,9 +1873,11 @@ var HTML_TEMPLATE = `<!DOCTYPE html>
 
     /* ===================== 状态徽章（M3 chip / tonal） ===================== */
     .badge{
-      display:inline-flex;align-items:center;gap:6px;padding:0 10px 0 9px;height:24px;border-radius:var(--r-full);
-      font-size:11.5px;font-weight:600;letter-spacing:.02em;white-space:nowrap;border:none;
+      display:inline-flex;align-items:center;gap:6px;padding:0 10px 0 9px;height:26px;border-radius:8px;
+      font-size:12px;font-weight:500;letter-spacing:.1px;white-space:nowrap;border:none;
+      transition:border-radius 240ms var(--m3e-spatial);
     }
+    .badge:hover{border-radius:16px}
     /* 状态点：直接取 currentColor，随 b-* 变体自动着色 */
     .badge::before{content:"";flex:0 0 auto;width:6px;height:6px;border-radius:var(--r-full);background:currentColor;opacity:.85}
     .b-ok{background:var(--success-container);color:var(--on-success-container)}
@@ -1903,8 +1901,8 @@ var HTML_TEMPLATE = `<!DOCTYPE html>
     .quota-item .q-pct{font-size:12px;line-height:16px;font-weight:500;font-variant-numeric:tabular-nums}
     .quota-item .q-metric{font-size:13px;line-height:20px;margin-top:2px;color:var(--on-surface)}
     .quota-item .q-val{font-size:12px;line-height:16px;color:var(--on-surface-variant);font-variant-numeric:tabular-nums}
-    .quota-item .q-bar{height:6px;border-radius:var(--r-full);background:var(--surface-container-highest);margin-top:10px;overflow:hidden}
-    .quota-item .q-fill{height:100%;border-radius:var(--r-full);width:0;transition:width var(--dur-med) var(--ease)}
+    .quota-item .q-bar{height:4px;border-radius:9999px;background:var(--secondary-container);margin-top:10px;overflow:hidden}
+    .quota-item .q-fill{height:100%;border-radius:9999px;width:0;transition:width var(--dur-med) var(--ease)}
     .quota-item.ok .q-pct{color:var(--success)}
     .quota-item.ok .q-fill{background:var(--success)}
     .quota-item.warn .q-pct{color:var(--warning)}
@@ -1919,7 +1917,7 @@ var HTML_TEMPLATE = `<!DOCTYPE html>
     /* ===================== 状态面板 ===================== */
     .state-panel{
       display:flex;align-items:flex-start;gap:12px;padding:16px 18px;border-radius:14px;
-      background:var(--surface-container-low);border:1px solid var(--card-line);
+      background:var(--surface-container);border:1px solid var(--card-line);
       font-size:13.5px;line-height:1.7;color:var(--on-surface-variant);
     }
     .state-panel b{color:var(--on-surface);font-weight:500}
@@ -1973,7 +1971,7 @@ var HTML_TEMPLATE = `<!DOCTYPE html>
       /* 玻璃材质：半透明底 + 背景模糊 + 内侧高光 + 左侧发丝边 */
       background:color-mix(in srgb,var(--surface-container-low) 92%,transparent);
       -webkit-backdrop-filter:blur(24px) saturate(180%);backdrop-filter:blur(24px) saturate(180%);
-      border:none;border-left:1px solid var(--card-line);border-radius:22px 0 0 22px;
+      border:none;border-left:1px solid var(--card-line);border-radius:16px 0 0 16px;
       box-shadow:-24px 0 64px rgba(16,20,40,.16);
       transform:translateX(102%);visibility:hidden;
       transition:transform var(--dur-sheet) var(--spring),visibility var(--dur-sheet) var(--spring);
@@ -2050,7 +2048,7 @@ var HTML_TEMPLATE = `<!DOCTYPE html>
     .toast{
       position:fixed;left:50%;bottom:24px;transform:translate(-50%,16px);z-index:90;
       background:var(--inverse-surface);color:var(--inverse-on-surface);
-      padding:14px 16px;border-radius:var(--r-sm);box-shadow:var(--shadow-3);
+      min-height:48px;padding:0 8px 0 16px;border-radius:8px;box-shadow:var(--shadow-3);
       font-size:13px;letter-spacing:.1px;opacity:0;pointer-events:none;
       transition:opacity var(--dur-med) var(--ease),transform var(--dur-med) var(--ease-out);
       max-width:min(560px,90vw);text-align:center;

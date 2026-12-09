@@ -1,6 +1,6 @@
 {
   "name": "github-release-monitor",
-  "version": "1.3.1",
+  "version": "1.4.0",
   "description": "Monitor GitHub repository releases on Cloudflare Workers and send webhook notifications when a new release is published.",
   "type": "module",
   "private": false,

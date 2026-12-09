@@ -8,6 +8,34 @@
 
 发版时三处保持一致：`package.json` 的 `version`、代码里的 `APP_VERSION`、git tag（`vX.Y.Z`）。面板「设置」抽屉底部会显示当前版本。
 
+## [1.4.0] - 2026-12-10
+
+界面设计与 [md3e-weapp](https://github.com/paditianxiu/md3e-weapp) 的 Material 3 Expressive 规范对齐。
+
+### 先说明一点
+
+该库是**面向微信小程序的组件库**（Vue SFC + weapp-vite），作者明确写了"不是浏览器组件库"，
+因此无法在本项目的 Worker 页面里直接引用其组件。本次落地的是它的**设计令牌与组件规格**。
+
+### 配色
+
+- 采用其 `md3e-color-*` 基线调色板：Primary `#65558F` / 深色 `#CFBCFF`，含全部容器色与 inverse 角色
+- 明暗双主题同步替换，`surface-container-*` 五级阶梯与该库一一对应
+
+### 形状与动效
+
+| 元素 | 规格 |
+| --- | --- |
+| 卡片 | 12px 圆角 |
+| 输入框 | 8px 圆角 |
+| 侧板（设置抽屉） | 16px 左侧圆角 |
+| 按钮 | `14px / 500 / 0.1px`，按下时胶囊收成 **8px 方角** |
+| 状态徽章 | 8px 圆角，悬停形变到 16px |
+| 配额进度条 | 4px，轨道用 `secondary-container` |
+| 空间曲线 | `cubic-bezier(.18,.9,.3,1.14)`（取自该库 chip 的 spatial easing） |
+
+按钮与徽章的**按压形变**是 Material 3 Expressive 的标志性特征，由该库的组件样式直接移植。
+
 ## [1.3.1] - 2026-12-05
 
 ### 调整
