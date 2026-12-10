@@ -1465,7 +1465,7 @@ function classifyError(err, res) {
 __name(classifyError, "classifyError");
 // 当前版本号，同时用于面板底部展示与 /api/get-settings 返回。
 // 发版时与 package.json、CHANGELOG.md、git tag 保持一致。
-var APP_VERSION = "1.5.1";
+var APP_VERSION = "1.5.2";
 
 // 主题自适应图标：SVG 内部用 prefers-color-scheme 判断，浅色主题深色猫头、
 // 深色主题自动换成浅色猫头，浏览器标签栏上两种主题都能看清。
@@ -2067,8 +2067,11 @@ var HTML_TEMPLATE = `<!DOCTYPE html>
     .toast{
       position:fixed;left:50%;bottom:24px;transform:translate(-50%,16px);z-index:90;
       background:var(--inverse-surface);color:var(--inverse-on-surface);
-      min-height:48px;padding:0 8px 0 16px;border-radius:8px;box-shadow:var(--shadow-3);
-      font-size:13px;letter-spacing:.1px;opacity:0;pointer-events:none;
+      /* 用 flex 双向居中：单行居中、多行也居中，不再依赖固定高度 */
+      display:flex;align-items:center;justify-content:center;
+      min-height:44px;padding:12px 18px;border-radius:8px;box-shadow:var(--shadow-3);
+      font-size:13.5px;line-height:1.5;letter-spacing:.1px;
+      opacity:0;pointer-events:none;
       transition:opacity var(--dur-med) var(--ease),transform var(--dur-med) var(--ease-out);
       max-width:min(560px,90vw);text-align:center;
     }
