@@ -177,3 +177,5 @@ cron 只负责唤醒 Worker。是否领取下一批项目由仓库间隔、周�
 ## License
 
 [MIT](LICENSE)
+
+<p align="right"><sub>感谢 <a href="https://linux.do/">Linux.do 社区</a></sub></p>
