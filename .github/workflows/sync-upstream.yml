@@ -1,0 +1,50 @@
+name: Sync upstream
+
+on:
+  schedule:
+    - cron: "13 0 * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: sync-upstream-${{ github.repository }}
+  cancel-in-progress: false
+
+jobs:
+  sync:
+    # Only forks synchronize; the source and standalone copies must not run this job.
+    if: github.event.repository.fork && github.repository != 'GOldX3Cheng/github-release-monitor'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Check out fork
+        uses: actions/checkout@v4
+        with:
+          ref: main
+          fetch-depth: 0
+
+      - name: Fast-forward main from public upstream
+        id: sync
+        run: |
+          set -euo pipefail
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git fetch --no-tags origin main
+          git checkout -B main origin/main
+          git remote add upstream https://github.com/GOldX3Cheng/github-release-monitor.git 2>/dev/null || \
+            git remote set-url upstream https://github.com/GOldX3Cheng/github-release-monitor.git
+          git fetch --no-tags upstream main
+          if git merge-base --is-ancestor upstream/main HEAD; then
+            echo 'Upstream is already contained in main; nothing to do.'
+            exit 0
+          fi
+          if ! git merge-base --is-ancestor HEAD upstream/main; then
+            echo '::error::Fork has diverged; refusing to rewrite or merge its history.'
+            exit 1
+          fi
+          git merge --ff-only upstream/main
+          git push origin HEAD:main
+          git fetch --no-tags origin main
+          git merge-base --is-ancestor upstream/main origin/main
